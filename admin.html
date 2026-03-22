@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin — Nixon Capital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Sora:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL      = "https://jgltjtkeqheikkzdixje.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnbHRqdGtlcWhlaWtremRpeGplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2OTQ4MTAsImV4cCI6MjA4OTI3MDgxMH0.LpBccUfn6DE4HxY-WUAZVygk5ACE8Q5R6NpS33H28fw";
+    function fv(n){return'$'+new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0);}
+    function fmtD(d){return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+    function fmtT(d){return new Date(d).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});}
+  </script>
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --black:#060809;--surface:#0C0F12;--surface2:#121720;
+      --border:#1C2330;--border2:#243040;
+      --gold:#B8975A;--gold-l:#D4AF78;--gold-dim:rgba(184,151,90,0.1);
+      --text:#EDE9E3;--text2:#9AA0AC;--text3:#5A6172;
+      --green:#4CAF82;--green-dim:rgba(76,175,130,0.1);
+      --red:#C45F5F;--red-dim:rgba(196,95,95,0.1);
+      --orange:#E8A838;--orange-dim:rgba(232,168,56,0.1);
+    }
+    body{background:var(--black);color:var(--text);font-family:'Sora',sans-serif;font-weight:300;min-height:100vh;display:flex}
+
+    /* ── SIDEBAR ── */
+    .sidebar{width:240px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:50;overflow:hidden}
+    .sb-bg{position:absolute;bottom:0;left:0;right:0;height:280px;background:radial-gradient(ellipse at 0% 100%,rgba(184,151,90,.04) 0%,transparent 70%);pointer-events:none}
+    .sb-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(184,151,90,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(184,151,90,.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+    .sb-logo{display:flex;align-items:center;gap:10px;padding:24px 20px;border-bottom:1px solid var(--border);text-decoration:none;position:relative;z-index:2}
+    .logo-mark{width:30px;height:30px;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0}
+    .logo-mark::before{content:'';position:absolute;width:14px;height:14px;background:var(--gold);clip-path:polygon(50% 0%,100% 100%,0% 100%)}
+    .logo-text{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:500;color:var(--text)}
+    .admin-pill{margin-left:auto;font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.1em;color:var(--gold);border:1px solid rgba(184,151,90,.3);padding:3px 8px;flex-shrink:0}
+    .sb-nav{flex:1;padding:20px 0;position:relative;z-index:2;overflow-y:auto}
+    .nav-lbl{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--text3);padding:0 20px;margin:18px 0 6px;display:block}
+    .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 8px;border-radius:2px;font-size:13px;color:var(--text3);cursor:pointer;transition:all .2s;border:none;background:none;width:calc(100% - 16px);font-family:'Sora',sans-serif;font-weight:400;text-align:left}
+    .nav-btn:hover{background:var(--surface2);color:var(--text2)}
+    .nav-btn.active{background:var(--gold-dim);color:var(--gold);border-left:2px solid var(--gold);padding-left:10px}
+    .ni{width:18px;text-align:center;font-size:13px;flex-shrink:0}
+    .nbadge{margin-left:auto;background:var(--gold);color:var(--black);font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;flex-shrink:0}
+    .sb-aum{padding:14px;margin:8px;background:var(--surface2);border:1px solid var(--border);position:relative;z-index:2}
+    .saum-l{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+    .saum-v{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;color:var(--gold)}
+    .saum-s{font-size:10px;color:var(--green);font-family:'DM Mono',monospace;margin-top:3px}
+    .sb-btm{padding:14px;border-top:1px solid var(--border);position:relative;z-index:2}
+    .admin-info{display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--surface2);border:1px solid var(--border)}
+    .admin-nm{font-size:12px;font-weight:500;color:var(--text)}
+    .admin-rl{font-size:10px;color:var(--gold);font-family:'DM Mono',monospace}
+    .logout-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:4px;transition:color .2s}
+    .logout-btn:hover{color:var(--red)}
+
+    /* ── MAIN ── */
+    .main{flex:1;margin-left:240px;display:flex;flex-direction:column;min-height:100vh}
+    .topbar{height:64px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 36px;position:sticky;top:0;background:rgba(6,8,9,.92);backdrop-filter:blur(16px);z-index:40}
+    .tb-l{display:flex;flex-direction:column;gap:2px}
+    .tb-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300}
+    .tb-sub{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em}
+    .admin-pill-top{display:flex;align-items:center;gap:6px;font-size:10px;font-family:'DM Mono',monospace;color:var(--gold);padding:5px 12px;border:1px solid rgba(184,151,90,.25);background:var(--gold-dim)}
+    .adot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+    .content{padding:32px 36px}
+    .panel{display:none}
+    .panel.active{display:block;animation:pIn .3s ease}
+    @keyframes pIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    /* ── STAT CARDS ── */
+    .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+    .sc{padding:24px 20px;background:var(--surface);border:1px solid var(--border);position:relative;overflow:hidden;transition:border-color .3s}
+    .sc:hover{border-color:var(--border2)}
+    .sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+    .sc.c-gold::before{background:linear-gradient(90deg,var(--gold),transparent)}
+    .sc.c-green::before{background:linear-gradient(90deg,var(--green),transparent)}
+    .sc.c-orange::before{background:linear-gradient(90deg,var(--orange),transparent)}
+    .sc.c-blue::before{background:linear-gradient(90deg,#5A9EC4,transparent)}
+    .sc-glow{position:absolute;right:-30px;bottom:-30px;width:90px;height:90px;border-radius:50%;pointer-events:none}
+    .c-gold .sc-glow{background:radial-gradient(circle,rgba(184,151,90,.07) 0%,transparent 70%)}
+    .c-green .sc-glow{background:radial-gradient(circle,rgba(76,175,130,.07) 0%,transparent 70%)}
+    .sc-icon{font-size:18px;margin-bottom:10px;opacity:.6}
+    .sc-lbl{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+    .sc-val{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;color:var(--text);line-height:1}
+    .sc-sub{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);margin-top:5px}
+
+    .sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .sec-hdr h3{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300}
+
+    /* ── TABLE ── */
+    .dt{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);margin-bottom:24px}
+    .dt th{padding:11px 14px;text-align:left;font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);font-weight:400}
+    .dt td{padding:12px 14px;font-size:12px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+    .dt tr:last-child td{border-bottom:none}
+    .dt tbody tr:hover td{background:var(--surface2)}
+
+    .badge{display:inline-block;padding:3px 10px;font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+    .bp{background:rgba(184,151,90,.1);color:var(--gold);border:1px solid rgba(184,151,90,.2)}
+    .ba{background:var(--green-dim);color:var(--green);border:1px solid rgba(76,175,130,.2)}
+    .bc{background:rgba(90,158,196,.1);color:#5A9EC4;border:1px solid rgba(90,158,196,.2)}
+    .br{background:var(--red-dim);color:var(--red);border:1px solid rgba(196,95,95,.2)}
+    .bl{background:var(--orange-dim);color:var(--orange);border:1px solid rgba(232,168,56,.2)}
+    .bo{background:var(--green-dim);color:var(--green);border:1px solid rgba(76,175,130,.2)}
+    .badge-admin{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(184,151,90,.3)}
+
+    .abts{display:flex;gap:6px;flex-wrap:wrap}
+    .bsm{padding:5px 12px;font-size:10px;font-family:'Sora',sans-serif;font-weight:500;cursor:pointer;border:none;transition:all .2s;letter-spacing:.04em}
+    .b-conf{background:var(--green-dim);color:var(--green);border:1px solid rgba(76,175,130,.3)}.b-conf:hover{background:rgba(76,175,130,.2)}
+    .b-rej{background:var(--red-dim);color:var(--red);border:1px solid rgba(196,95,95,.3)}.b-rej:hover{background:rgba(196,95,95,.2)}
+    .b-edit{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(184,151,90,.3)}.b-edit:hover{background:rgba(184,151,90,.2)}
+    .b-pft{background:var(--green-dim);color:var(--green);border:1px solid rgba(76,175,130,.3)}.b-pft:hover{background:rgba(76,175,130,.2)}
+    .b-msg{background:rgba(90,158,196,.1);color:#5A9EC4;border:1px solid rgba(90,158,196,.3)}.b-msg:hover{background:rgba(90,158,196,.2)}
+    .b-paid{background:rgba(90,158,196,.1);color:#5A9EC4;border:1px solid rgba(90,158,196,.3)}.b-paid:hover{background:rgba(90,158,196,.2)}
+
+    .btn-p{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 22px;background:var(--gold);border:none;color:var(--black);font-family:'Sora',sans-serif;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s}
+    .btn-p:hover{background:var(--gold-l)}
+    .btn-p:disabled{opacity:.4;cursor:not-allowed}
+    .btn-s{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;background:transparent;border:1px solid var(--border2);color:var(--text2);font-family:'Sora',sans-serif;font-size:12px;cursor:pointer;transition:all .2s}
+    .btn-s:hover{border-color:var(--text3);color:var(--text)}
+
+    /* ── MODALS ── */
+    .mo{position:fixed;inset:0;background:rgba(6,8,9,.9);backdrop-filter:blur(10px);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+    .mo.open{display:flex}
+    .modal{background:var(--surface);border:1px solid var(--border);width:100%;max-width:560px;position:relative;animation:mI .25s ease;max-height:90vh;overflow-y:auto}
+    @keyframes mI{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+    .modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gold)}
+    .mh{padding:28px 28px 18px;border-bottom:1px solid var(--border)}
+    .mh h3{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;margin-bottom:4px}
+    .mh p{font-size:13px;color:var(--text3)}
+    .mb{padding:24px 28px}
+    .mf{display:flex;gap:10px;padding:0 28px 24px}
+    .mcls{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;line-height:1;transition:color .2s}
+    .mcls:hover{color:var(--text)}
+
+    .fg{margin-bottom:16px}
+    .fl{display:block;font-size:10px;font-family:'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+    .fi{width:100%;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Sora',sans-serif;font-size:13px;font-weight:300;outline:none;transition:border-color .2s;border-radius:0;-webkit-appearance:none}
+    .fi:focus{border-color:var(--gold)}
+    .fi[readonly]{opacity:.55;cursor:default}
+    .fi-sel{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235A6172' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-color:var(--surface2)}
+    .fi-sel option{background:var(--surface2)}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .fa{padding:12px 16px;font-size:12px;margin-bottom:16px;display:none;border-radius:0}
+    .fa.err{background:var(--red-dim);border:1px solid rgba(196,95,95,.25);border-left:3px solid var(--red);color:#E07070;display:block}
+    .fa.ok{background:var(--green-dim);border:1px solid rgba(76,175,130,.25);border-left:3px solid var(--green);color:var(--green);display:block}
+
+    .form-card{background:var(--surface);border:1px solid var(--border);padding:32px;position:relative;overflow:hidden}
+    .form-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+    .form-card h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;margin-bottom:20px}
+
+    /* ── MESSAGES / CHAT ── */
+    .conv-list{display:flex;flex-direction:column;gap:2px}
+    .conv-item{background:var(--surface);border:1px solid var(--border);overflow:hidden}
+    .conv-item.unread{border-color:rgba(184,151,90,.4)}
+    .conv-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--surface2);cursor:pointer;border-bottom:1px solid transparent}
+    .conv-header:hover{background:var(--surface)}
+    .conv-item.expanded .conv-header{border-bottom-color:var(--border)}
+    .conv-info{flex:1;min-width:0}
+    .conv-name{font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px}
+    .conv-preview{font-size:12px;color:var(--text3);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px}
+    .conv-meta{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .unread-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0}
+    .conv-time{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace}
+    .conv-messages{display:none;flex-direction:column;gap:10px;padding:20px;max-height:400px;overflow-y:auto;background:var(--black)}
+    .conv-item.expanded .conv-messages{display:flex}
+    .msg{display:flex;flex-direction:column;gap:3px;max-width:75%}
+    .msg.user{align-self:flex-start;align-items:flex-start}
+    .msg.admin{align-self:flex-end;align-items:flex-end}
+    .msg-bubble{padding:10px 14px;font-size:13px;line-height:1.6;border-radius:2px}
+    .msg.user .msg-bubble{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+    .msg.admin .msg-bubble{background:var(--gold);color:var(--black)}
+    .msg-time{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace}
+    .conv-reply{display:none;padding:14px 20px;border-top:1px solid var(--border);background:var(--surface);align-items:flex-end;gap:10px}
+    .conv-item.expanded .conv-reply{display:flex}
+    .reply-ta{flex:1;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Sora',sans-serif;font-size:13px;font-weight:300;outline:none;resize:none;min-height:40px;max-height:100px;transition:border-color .2s;border-radius:0}
+    .reply-ta:focus{border-color:var(--gold)}
+    .reply-ta::placeholder{color:var(--text3)}
+    .reply-btn{padding:8px 18px;background:var(--gold);border:none;color:var(--black);font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;flex-shrink:0;height:40px}
+    .reply-btn:hover{background:var(--gold-l)}
+    .reply-btn:disabled{opacity:.4;cursor:not-allowed}
+    .no-conv{padding:48px;text-align:center;font-size:13px;color:var(--text3)}
+
+    /* profit modal invest card */
+    .pic{padding:16px;background:var(--surface2);border:1px solid var(--border);margin-bottom:16px}
+    .pic-nm{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px}
+    .pic-mt{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:10px}
+    .pic-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .pic-item{text-align:center}
+    .pic-v{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:300;color:var(--text)}
+    .pic-l{font-size:9px;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+
+    .empty-state{padding:40px;text-align:center}
+    .empty-state p{font-size:13px;color:var(--text3)}
+    .spinner{width:14px;height:14px;border:2px solid rgba(0,0,0,.15);border-top-color:var(--black);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-screen{position:fixed;inset:0;background:var(--black);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:16px}
+    .loading-screen p{color:var(--text3);font-size:12px;font-family:'DM Mono',monospace;letter-spacing:.08em}
+
+    @media(max-width:1200px){.stat-row{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:900px){.sidebar{display:none}.main{margin-left:0}.content{padding:20px}}
+    @media(max-width:600px){.stat-row{grid-template-columns:1fr}.two-col{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+    <rect x="2" y="2" width="36" height="36" stroke="#1C2330" stroke-width="1.5"/>
+    <rect x="2" y="2" width="36" height="36" stroke="#B8975A" stroke-width="1.5" stroke-dasharray="144" stroke-dashoffset="144">
+      <animate attributeName="stroke-dashoffset" from="144" to="0" dur="1.2s" linear repeatCount="indefinite"/>
+    </rect>
+  </svg>
+  <p>Loading admin panel...</p>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-bg"></div><div class="sb-grid"></div>
+  <a href="index.html" class="sb-logo"><div class="logo-mark"></div><span class="logo-text">Nixon</span><span class="admin-pill">ADMIN</span></a>
+  <nav class="sb-nav">
+    <span class="nav-lbl">Overview</span>
+    <button class="nav-btn" id="nav-overview" onclick="showPanel('overview',this)"><span class="ni">◈</span> Dashboard</button>
+    <span class="nav-lbl">Investors</span>
+    <button class="nav-btn" id="nav-messages" onclick="showPanel('messages',this)">
+      <span class="ni">💬</span> Messages
+      <span class="nbadge" id="msgBadge" style="display:none">0</span>
+    </button>
+    <button class="nav-btn" id="nav-portfolios" onclick="showPanel('portfolios',this)"><span class="ni">💰</span> Portfolios & Profits</button>
+    <button class="nav-btn" id="nav-withdrawals" onclick="showPanel('withdrawals',this)">
+      <span class="ni">↑</span> Withdrawals
+      <span class="nbadge" id="wdBadge" style="display:none">0</span>
+    </button>
+    <button class="nav-btn" id="nav-investors" onclick="showPanel('investors',this)"><span class="ni">👥</span> All Investors</button>
+    <span class="nav-lbl">Data</span>
+    <button class="nav-btn" id="nav-performance" onclick="showPanel('performance',this)"><span class="ni">↗</span> Performance</button>
+  </nav>
+  <div class="sb-aum"><div class="saum-l">Total AUM</div><div class="saum-v" id="sidebarAUM">—</div><div class="saum-s" id="sidebarCount">—</div></div>
+  <div class="sb-btm"><div class="admin-info"><div><div class="admin-nm" id="adminName">Admin</div><div class="admin-rl">Administrator</div></div><button class="logout-btn" onclick="handleLogout()">⏻</button></div></div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="tb-l"><div class="tb-title" id="topbarTitle">Dashboard</div><div class="tb-sub">Nixon Capital · Admin</div></div>
+    <div class="admin-pill-top"><div class="adot"></div> Admin Session Active</div>
+  </div>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div class="panel" id="panelOverview">
+      <div class="stat-row">
+        <div class="sc c-gold"><div class="sc-glow"></div><div class="sc-icon">◈</div><div class="sc-lbl">Total AUM</div><div class="sc-val" id="statAUM">—</div><div class="sc-sub">Under management</div></div>
+        <div class="sc c-green"><div class="sc-glow"></div><div class="sc-icon">👥</div><div class="sc-lbl">Active Investors</div><div class="sc-val" id="statActive">—</div><div class="sc-sub">Active positions</div></div>
+        <div class="sc c-orange"><div class="sc-icon">💬</div><div class="sc-lbl">Unread Messages</div><div class="sc-val" id="statMsgs">—</div><div class="sc-sub">Need your reply</div></div>
+        <div class="sc c-blue"><div class="sc-icon">↑</div><div class="sc-lbl">Pending Withdrawals</div><div class="sc-val" id="statPendingWd">—</div><div class="sc-sub">Awaiting action</div></div>
+      </div>
+
+      <div class="sec-hdr"><h3>Latest Investor Messages</h3><button class="btn-p" style="font-size:11px;padding:8px 16px" onclick="showPanel('messages',document.getElementById('nav-messages'))">View All →</button></div>
+      <table class="dt" id="ovMsgTable">
+        <thead><tr><th>Investor</th><th>Last Message</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="ovMsgs"><tr><td colspan="5"><div class="empty-state"><p>Loading...</p></div></td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="panel" id="panelMessages">
+      <div class="sec-hdr" style="margin-bottom:20px">
+        <h3>Investor Conversations</h3>
+        <div style="font-size:13px;color:var(--text3)">Click a conversation to expand and reply</div>
+      </div>
+      <div class="conv-list" id="convList"><div class="no-conv">Loading conversations...</div></div>
+    </div>
+
+    <!-- PORTFOLIOS & PROFITS -->
+    <div class="panel" id="panelPortfolios">
+      <div class="sec-hdr">
+        <h3>Portfolios & Profit Management</h3>
+        <button class="btn-p" onclick="openModal('newInvMo')">+ New Investment</button>
+      </div>
+      <p style="font-size:13px;color:var(--text3);margin-bottom:20px">Click <strong style="color:var(--green)">+ Profit</strong> to record monthly earnings for an investor. Click <strong style="color:var(--gold)">Edit</strong> to adjust values.</p>
+      <table class="dt">
+        <thead><tr><th>Investor</th><th>Tier</th><th>Invested</th><th>Current Value</th><th>Profit</th><th>Return %</th><th>Lock</th><th>Days Left</th><th>Unlock Date</th><th>Actions</th></tr></thead>
+        <tbody id="portList"><tr><td colspan="10"><div class="empty-state"><p>Loading...</p></div></td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- WITHDRAWALS -->
+    <div class="panel" id="panelWithdrawals">
+      <div class="sec-hdr"><h3>Withdrawal Requests</h3></div>
+      <table class="dt">
+        <thead><tr><th>Investor</th><th>Amount</th><th>Type</th><th>Payment Details</th><th>Status</th><th>Requested</th><th>Actions</th></tr></thead>
+        <tbody id="wdList"><tr><td colspan="7"><div class="empty-state"><p>Loading...</p></div></td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- ALL INVESTORS -->
+    <div class="panel" id="panelInvestors">
+      <div class="sec-hdr"><h3>All Registered Investors</h3></div>
+      <table class="dt">
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+        <tbody id="invList"><tr><td colspan="5"><div class="empty-state"><p>Loading...</p></div></td></tr></tbody>
+      </table>
+    </div>
+
+    <!-- PERFORMANCE -->
+    <div class="panel" id="panelPerformance">
+      <div class="sec-hdr"><h3>Monthly Performance Records</h3></div>
+      <div style="display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start">
+        <div class="form-card">
+          <h3>Add Monthly Return</h3>
+          <div id="perfAlert" class="fa"></div>
+          <div class="two-col">
+            <div class="fg"><label class="fl">Month</label>
+              <select class="fi fi-sel" id="perfMonth">
+                <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+              </select>
+            </div>
+            <div class="fg"><label class="fl">Year</label><input class="fi" type="number" id="perfYear" value="2025" min="2024" max="2030"/></div>
+          </div>
+          <div class="fg"><label class="fl">Return % (e.g. 18.5)</label><input class="fi" type="number" id="perfReturn" step="0.1" placeholder="18.5"/></div>
+          <div class="fg"><label class="fl">Notes</label><input class="fi" type="text" id="perfNotes" placeholder="e.g. Gold surge + JPY breakout"/></div>
+          <button class="btn-p" id="perfBtn" onclick="addPerformance()"><span id="perfLabel">Save Record</span></button>
+        </div>
+        <table class="dt">
+          <thead><tr><th>Month</th><th>Year</th><th>Return</th><th>Notes</th></tr></thead>
+          <tbody id="perfTable"><tr><td colspan="4"><div class="empty-state"><p>Loading...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ADD PROFIT MODAL -->
+<div class="mo" id="profitMo">
+  <div class="modal">
+    <button class="mcls" onclick="closeModal('profitMo')">✕</button>
+    <div class="mh"><h3>Add Profit for Investor</h3><p>Enter the net profit this investor earned. Their portfolio value updates automatically.</p></div>
+    <div class="mb">
+      <input type="hidden" id="profitInvId"/>
+      <input type="hidden" id="profitUserId"/>
+      <div class="pic" id="profitCard"></div>
+      <div class="fg"><label class="fl">Profit Amount (USD)</label><input class="fi" type="number" id="profitAmt" placeholder="e.g. 85.00"/></div>
+      <div class="fg"><label class="fl">Period (e.g. "March 2025")</label><input class="fi" type="text" id="profitPeriod" placeholder="March 2025"/></div>
+      <div class="fg"><label class="fl">Notes (optional)</label><input class="fi" type="text" id="profitNotes" placeholder="e.g. Gold surge — 19% month"/></div>
+      <div id="profitAlert" class="fa"></div>
+    </div>
+    <div class="mf">
+      <button class="btn-p" id="profitBtn" onclick="submitProfit()"><span id="profitLabel">Add Profit</span></button>
+      <button class="btn-s" onclick="closeModal('profitMo')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PORTFOLIO MODAL -->
+<div class="mo" id="editPortMo">
+  <div class="modal">
+    <button class="mcls" onclick="closeModal('editPortMo')">✕</button>
+    <div class="mh"><h3>Edit Portfolio</h3><p>Manually update investment values</p></div>
+    <div class="mb">
+      <input type="hidden" id="editInvId"/>
+      <div class="fg"><label class="fl">Investor</label><input class="fi" type="text" id="editInvName" readonly/></div>
+      <div class="two-col">
+        <div class="fg"><label class="fl">Current Value (USD)</label><input class="fi" type="number" id="editCurrVal" placeholder="0"/></div>
+        <div class="fg"><label class="fl">Total Profit (USD)</label><input class="fi" type="number" id="editProfit" placeholder="0"/></div>
+      </div>
+      <div class="two-col">
+        <div class="fg"><label class="fl">Status</label>
+          <select class="fi fi-sel" id="editStatus">
+            <option value="active">Active</option><option value="pending">Pending</option><option value="closed">Closed</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Lock End Date</label><input class="fi" type="date" id="editLockDate"/></div>
+      </div>
+      <div id="editPortAlert" class="fa"></div>
+    </div>
+    <div class="mf">
+      <button class="btn-p" id="editPortBtn" onclick="updatePortfolio()">Update</button>
+      <button class="btn-s" onclick="closeModal('editPortMo')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW INVESTMENT MODAL -->
+<div class="mo" id="newInvMo">
+  <div class="modal">
+    <button class="mcls" onclick="closeModal('newInvMo')">✕</button>
+    <div class="mh"><h3>Create Investment</h3><p>Manually activate an investor's account after payment is confirmed</p></div>
+    <div class="mb">
+      <div class="fg"><label class="fl">Investor</label><select class="fi fi-sel" id="newInvUser" style="font-size:12px"></select></div>
+      <div class="two-col">
+        <div class="fg"><label class="fl">Tier</label>
+          <select class="fi fi-sel" id="newInvTier">
+            <option value="Starter">Starter ($10–$499 · 25%)</option>
+            <option value="Growth">Growth ($500–$4,999 · 20%)</option>
+            <option value="Premium">Premium ($5,000+ · 15%)</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Duration (days)</label>
+          <select class="fi fi-sel" id="newInvDur">
+            <option value="14">14 days</option><option value="30">30 days</option>
+            <option value="60">60 days</option><option value="90">90 days</option>
+          </select>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Investment Amount (USD)</label><input class="fi" type="number" id="newInvAmt" placeholder="500.00"/></div>
+      <div id="newInvAlert" class="fa"></div>
+    </div>
+    <div class="mf">
+      <button class="btn-p" id="newInvBtn" onclick="createInvestment()">Create & Activate</button>
+      <button class="btn-s" onclick="closeModal('newInvMo')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const { createClient } = supabase;
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let allProfiles = [];
+  let openConvUserId = null;
+  let msgPolling = null;
+
+  function showPanel(name, el) {
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    const p=document.getElementById('panel'+name.charAt(0).toUpperCase()+name.slice(1));
+    if(p) p.classList.add('active');
+    if(el) el.classList.add('active');
+    const titles={overview:'Dashboard',messages:'Investor Messages',portfolios:'Portfolios & Profits',withdrawals:'Withdrawals',investors:'All Investors',performance:'Performance'};
+    document.getElementById('topbarTitle').textContent=titles[name]||name;
+    if(name==='messages') loadAllConversations();
+  }
+
+  function openModal(id){document.getElementById(id).classList.add('open');}
+  function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+  function setBtn(id, lid, loading, text) {
+    const b=document.getElementById(id);
+    if(!b) return;
+    b.disabled=loading;
+    b.innerHTML=loading?`<span class="spinner"></span>`:(lid?`<span id="${lid}">${text}</span>`:text);
+  }
+
+  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  async function loadAdmin() {
+    const{data:{session}}=await sb.auth.getSession();
+    if(!session){window.location.href='/auth';return;}
+    const{data:profile}=await sb.from('profiles').select('*').eq('id',session.user.id).single();
+    if(!profile||profile.role!=='admin'){window.location.href='/dashboard';return;}
+    document.getElementById('adminName').textContent=profile.full_name||'Admin';
+    showPanel('overview',document.getElementById('nav-overview'));
+    await Promise.all([loadOverview(),loadPortfolios(),loadWithdrawals(),loadInvestors(),loadPerformance()]);
+    document.getElementById('loadingScreen').style.display='none';
+    // Poll messages every 20s
+    msgPolling=setInterval(()=>{loadOverview();if(document.getElementById('panelMessages').classList.contains('active'))loadAllConversations();},20000);
+  }
+
+  async function loadOverview() {
+    const{data:invs}=await sb.from('investments').select('*').eq('status','active');
+    const aum=(invs||[]).reduce((s,i)=>s+(i.current_value||0),0);
+    const cnt=(invs||[]).length;
+    document.getElementById('statAUM').textContent=fv(aum);
+    document.getElementById('statActive').textContent=cnt;
+    document.getElementById('sidebarAUM').textContent=fv(aum);
+    document.getElementById('sidebarCount').textContent=cnt+' active investor'+(cnt!==1?'s':'');
+
+    const{data:unreadMsgs}=await sb.from('messages').select('user_id').eq('sender','user').eq('read',false);
+    const uniqueUsers=new Set((unreadMsgs||[]).map(m=>m.user_id));
+    const uc=uniqueUsers.size;
+    document.getElementById('statMsgs').textContent=uc;
+    const mb=document.getElementById('msgBadge');
+    if(uc>0){mb.textContent=uc;mb.style.display='inline';}else{mb.style.display='none';}
+
+    const{data:pw}=await sb.from('withdrawal_requests').select('id').eq('status','pending');
+    document.getElementById('statPendingWd').textContent=(pw||[]).length;
+    const wb=document.getElementById('wdBadge');
+    if((pw||[]).length>0){wb.textContent=(pw||[]).length;wb.style.display='inline';}else{wb.style.display='none';}
+
+    // Latest messages summary
+    const{data:latestMsgs}=await sb.from('messages').select('*,profiles(full_name,email)').eq('sender','user').order('created_at',{ascending:false}).limit(5);
+    if(!latestMsgs?.length){document.getElementById('ovMsgs').innerHTML=`<tr><td colspan="5"><div class="empty-state"><p>No messages yet.</p></div></td></tr>`;return;}
+    document.getElementById('ovMsgs').innerHTML=latestMsgs.map(m=>`<tr>
+      <td style="color:var(--text)">${m.profiles?.full_name||'—'}</td>
+      <td style="color:var(--text2);font-style:italic;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.content||'').slice(0,80)}...</td>
+      <td style="color:var(--text3);font-size:11px;font-family:'DM Mono',monospace">${fmtD(m.created_at)}</td>
+      <td>${m.read?'<span class="badge bc">Read</span>':'<span class="badge bp">Unread</span>'}</td>
+      <td><button class="bsm b-msg" onclick="openConvPanel('${m.user_id}')">Reply</button></td>
+    </tr>`).join('');
+  }
+
+  function openConvPanel(userId) {
+    openConvUserId=userId;
+    showPanel('messages',document.getElementById('nav-messages'));
+    setTimeout(()=>{
+      const item=document.querySelector(`.conv-item[data-uid="${userId}"]`);
+      if(item){item.classList.add('expanded');loadConvMessages(userId,item);}
+    },300);
+  }
+
+  async function loadAllConversations() {
+    // Get all users who have sent messages
+    const{data:msgs}=await sb.from('messages').select('user_id,content,created_at,read,sender').order('created_at',{ascending:false});
+    if(!msgs?.length){document.getElementById('convList').innerHTML=`<div class="no-conv">No investor messages yet. They will appear here once investors message you from their dashboard.</div>`;return;}
+
+    // Group by user
+    const byUser={};
+    msgs.forEach(m=>{
+      if(!byUser[m.user_id]){byUser[m.user_id]={userId:m.user_id,latest:m,hasUnread:false};}
+      if(m.sender==='user'&&!m.read)byUser[m.user_id].hasUnread=true;
+    });
+
+    const userIds=Object.keys(byUser);
+    const{data:profiles}=await sb.from('profiles').select('id,full_name,email').in('id',userIds);
+    const profMap={};(profiles||[]).forEach(p=>profMap[p.id]=p);
+
+    const convHtml=Object.values(byUser).map(c=>{
+      const prof=profMap[c.userId]||{full_name:'Unknown',email:''};
+      const preview=c.latest?esc(c.latest.content||'').slice(0,80):'No messages';
+      return `<div class="conv-item${c.hasUnread?' unread':''}" id="conv-${c.userId}" data-uid="${c.userId}">
+        <div class="conv-header" onclick="toggleConv('${c.userId}')">
+          <div class="conv-info">
+            <div class="conv-name">${esc(prof.full_name)} ${c.hasUnread?'<span class="unread-dot" style="display:inline-block;margin-left:6px"></span>':''}</div>
+            <div class="conv-preview">${preview}</div>
+          </div>
+          <div class="conv-meta">
+            <span class="conv-time">${fmtD(c.latest.created_at)}</span>
+          </div>
+        </div>
+        <div class="conv-messages" id="cmsg-${c.userId}"></div>
+        <div class="conv-reply">
+          <textarea class="reply-ta" id="replyInput-${c.userId}" placeholder="Type your reply..." rows="1" onkeydown="handleReplyKey(event,'${c.userId}')" oninput="autoResize(this)"></textarea>
+          <button class="reply-btn" id="replyBtn-${c.userId}" onclick="sendReply('${c.userId}')">Send</button>
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('convList').innerHTML=convHtml;
+
+    // Auto-open if coming from overview
+    if(openConvUserId){
+      const item=document.getElementById(`conv-${openConvUserId}`);
+      if(item){item.classList.add('expanded');loadConvMessages(openConvUserId,item);}
+      openConvUserId=null;
+    }
+  }
+
+  async function toggleConv(userId) {
+    const item=document.getElementById(`conv-${userId}`);
+    const isOpen=item.classList.contains('expanded');
+    document.querySelectorAll('.conv-item').forEach(i=>i.classList.remove('expanded'));
+    if(!isOpen){item.classList.add('expanded');await loadConvMessages(userId,item);}
+  }
+
+  async function loadConvMessages(userId, item) {
+    const container=document.getElementById(`cmsg-${userId}`);
+    const{data:msgs}=await sb.from('messages').select('*').eq('user_id',userId).order('created_at',{ascending:true});
+    if(!msgs?.length){container.innerHTML=`<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">No messages yet in this conversation.</div>`;return;}
+    container.innerHTML=msgs.map(m=>`
+      <div class="msg ${m.sender}">
+        <div class="msg-bubble">${esc(m.content)}</div>
+        <div class="msg-time">${m.sender==='user'?'Investor':'You (Admin)'} · ${fmtD(m.created_at)} ${fmtT(m.created_at)}</div>
+      </div>
+    `).join('');
+    container.scrollTop=container.scrollHeight;
+    // Mark user messages as read
+    await sb.from('messages').update({read:true}).eq('user_id',userId).eq('sender','user').eq('read',false);
+    // Remove unread indicator
+    const conv=document.getElementById(`conv-${userId}`);
+    if(conv){conv.classList.remove('unread');const dot=conv.querySelector('.unread-dot');if(dot)dot.remove();}
+    await loadOverview();
+  }
+
+  async function sendReply(userId) {
+    const input=document.getElementById(`replyInput-${userId}`);
+    const btn=document.getElementById(`replyBtn-${userId}`);
+    const content=input.value.trim();
+    if(!content)return;
+    btn.disabled=true;
+    const{error}=await sb.from('messages').insert({user_id:userId,sender:'admin',content,read:false});
+    btn.disabled=false;
+    if(error){alert('Failed to send: '+error.message);return;}
+    input.value='';autoResize(input);
+    await loadConvMessages(userId,null);
+  }
+
+  function handleReplyKey(e,userId){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendReply(userId);}}
+  function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+
+  async function loadPortfolios() {
+    const{data:invs}=await sb.from('investments').select('*,profiles(full_name,email)').order('created_at',{ascending:false});
+    if(!invs?.length){document.getElementById('portList').innerHTML=`<tr><td colspan="10"><div class="empty-state"><p>No portfolios yet. Create one using "+ New Investment" after agreeing terms with an investor.</p></div></td></tr>`;return;}
+    const now=new Date();
+    document.getElementById('portList').innerHTML=invs.map(i=>{
+      const ret=i.initial_amount>0?(((i.current_value-i.initial_amount)/i.initial_amount)*100).toFixed(1):'0.0';
+      const lockEnd=i.lock_end_date?new Date(i.lock_end_date):null;
+      const isLocked=lockEnd&&now<lockEnd;
+      const wEnd=i.withdrawal_window_end?new Date(i.withdrawal_window_end):null;
+      const inWin=!isLocked&&wEnd&&now<=wEnd;
+      const daysLeft=lockEnd?Math.max(0,Math.ceil((lockEnd-now)/86400000)):0;
+      const lockBadge=!lockEnd?'—':(isLocked?`<span class="badge bl">Locked</span>`:(inWin?`<span class="badge bo">Open!</span>`:`<span class="badge" style="border:1px solid var(--border);color:var(--text3)">Ended</span>`));
+      const safeName=(i.profiles?.full_name||'').replace(/'/g,"\\'");
+      return `<tr>
+        <td style="color:var(--text)">${i.profiles?.full_name||'—'}<br><span style="font-size:10px;color:var(--text3)">${i.profiles?.email||''}</span></td>
+        <td><span class="badge bc">${i.tier}</span></td>
+        <td style="font-family:'DM Mono',monospace;font-size:12px">${fv(i.initial_amount)}</td>
+        <td style="color:var(--gold);font-family:'DM Mono',monospace;font-size:12px">${fv(i.current_value)}</td>
+        <td style="color:${i.profit>=0?'var(--green)':'var(--red)'};font-family:'DM Mono',monospace;font-size:12px">${i.profit>=0?'+':''}${fv(i.profit)}</td>
+        <td style="color:${parseFloat(ret)>=0?'var(--green)':'var(--red)'};font-family:'DM Mono',monospace;font-size:12px">${parseFloat(ret)>=0?'+':''}${ret}%</td>
+        <td>${lockBadge}</td>
+        <td style="color:${isLocked?'var(--orange)':'var(--text3)'};font-family:'DM Mono',monospace;font-size:12px">${isLocked?daysLeft+'d':'—'}</td>
+        <td style="color:var(--text3);font-size:11px">${lockEnd?fmtD(lockEnd):'—'}</td>
+        <td>
+          <div class="abts">
+            <button class="bsm b-pft" onclick="openProfitModal('${i.id}','${i.user_id}','${safeName}','${i.tier}',${i.initial_amount},${i.current_value},${i.profit})">+ Profit</button>
+            <button class="bsm b-edit" onclick="openEditPort('${i.id}','${safeName}',${i.current_value},${i.profit},'${i.status}','${i.lock_end_date||''}')">Edit</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function loadWithdrawals() {
+    const{data:wds}=await sb.from('withdrawal_requests').select('*,profiles(full_name,email)').order('requested_at',{ascending:false});
+    if(!wds?.length){document.getElementById('wdList').innerHTML=`<tr><td colspan="7"><div class="empty-state"><p>No withdrawal requests yet.</p></div></td></tr>`;return;}
+    document.getElementById('wdList').innerHTML=wds.map(w=>`<tr>
+      <td style="color:var(--text)">${w.profiles?.full_name||'—'}</td>
+      <td style="color:var(--gold);font-family:'DM Mono',monospace;font-size:12px">${fv(w.amount)}</td>
+      <td style="color:var(--text3);text-transform:capitalize">${w.type||'all'}</td>
+      <td style="font-size:11px;color:var(--text2);max-width:200px;overflow:hidden;text-overflow:ellipsis">${w.payment_details||'—'}</td>
+      <td><span class="badge ${w.status==='pending'?'bp':w.status==='paid'?'bc':'br'}">${w.status}</span></td>
+      <td style="color:var(--text3);font-size:11px">${fmtD(w.requested_at)}</td>
+      <td>
+        <div class="abts">
+          ${w.status==='pending'?`<button class="bsm b-conf" onclick="approveWd('${w.id}')">Approve</button>`:''}
+          ${w.status!=='paid'?`<button class="bsm b-paid" onclick="markPaid('${w.id}')">Mark Paid</button>`:''}
+          ${w.status==='pending'?`<button class="bsm b-rej" onclick="rejectWd('${w.id}')">Reject</button>`:''}
+        </div>
+      </td>
+    </tr>`).join('');
+  }
+
+  async function loadInvestors() {
+    const{data:profiles}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
+    allProfiles=profiles||[];
+    if(!allProfiles.length){document.getElementById('invList').innerHTML=`<tr><td colspan="5"><div class="empty-state"><p>No investors yet.</p></div></td></tr>`;return;}
+    document.getElementById('invList').innerHTML=allProfiles.map(p=>`<tr>
+      <td style="color:var(--text);font-weight:500">${p.full_name}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px">${p.email}</td>
+      <td><span class="badge ${p.role==='admin'?'badge-admin':'bc'}">${p.role}</span></td>
+      <td style="color:var(--text3);font-size:11px">${fmtD(p.created_at)}</td>
+      <td><button class="bsm b-msg" onclick="openConvPanel('${p.id}')">Message</button></td>
+    </tr>`).join('');
+    const sel=document.getElementById('newInvUser');
+    sel.innerHTML=allProfiles.filter(p=>p.role!=='admin').map(p=>`<option value="${p.id}">${p.full_name} (${p.email})</option>`).join('');
+  }
+
+  async function loadPerformance() {
+    const{data:perf}=await sb.from('performance_records').select('*').order('year',{ascending:false}).order('month',{ascending:false});
+    if(!perf?.length){document.getElementById('perfTable').innerHTML=`<tr><td colspan="4"><div class="empty-state"><p>No records yet.</p></div></td></tr>`;return;}
+    document.getElementById('perfTable').innerHTML=perf.map(p=>`<tr>
+      <td style="color:var(--text)">${MONTHS[p.month-1]}</td>
+      <td style="color:var(--text2)">${p.year}</td>
+      <td style="color:${p.return_percentage>=0?'var(--green)':'var(--red)'};font-family:'DM Mono',monospace">${p.return_percentage>=0?'+':''}${p.return_percentage}%</td>
+      <td style="color:var(--text3);font-size:11px">${p.notes||'—'}</td>
+    </tr>`).join('');
+  }
+
+  function openProfitModal(invId,userId,name,tier,invested,currVal,profit) {
+    document.getElementById('profitInvId').value=invId;
+    document.getElementById('profitUserId').value=userId;
+    document.getElementById('profitCard').innerHTML=`
+      <div class="pic-nm">${name}</div>
+      <div class="pic-mt">${tier} Tier</div>
+      <div class="pic-row">
+        <div class="pic-item"><div class="pic-v">${fv(invested)}</div><div class="pic-l">Invested</div></div>
+        <div class="pic-item"><div class="pic-v">${fv(currVal)}</div><div class="pic-l">Current Value</div></div>
+        <div class="pic-item"><div class="pic-v" style="color:var(--green)">+${fv(profit)}</div><div class="pic-l">Total Profit</div></div>
+      </div>`;
+    document.getElementById('profitAmt').value='';
+    document.getElementById('profitPeriod').value='';
+    document.getElementById('profitNotes').value='';
+    document.getElementById('profitAlert').className='fa';
+    openModal('profitMo');
+  }
+
+  async function submitProfit() {
+    const invId=document.getElementById('profitInvId').value;
+    const userId=document.getElementById('profitUserId').value;
+    const amount=parseFloat(document.getElementById('profitAmt').value);
+    const period=document.getElementById('profitPeriod').value.trim();
+    const notes=document.getElementById('profitNotes').value.trim();
+    const al=document.getElementById('profitAlert');
+    if(!amount||amount<=0){al.textContent='Enter a valid profit amount.';al.className='fa err';return;}
+    setBtn('profitBtn','profitLabel',true,'Add Profit');
+    const{data:inv}=await sb.from('investments').select('*').eq('id',invId).single();
+    if(!inv){al.textContent='Investment not found.';al.className='fa err';setBtn('profitBtn','profitLabel',false,'Add Profit');return;}
+    const newVal=(inv.current_value||0)+amount;
+    const newProfit=(inv.profit||0)+amount;
+    const adminUser=await sb.auth.getUser();
+    const[r1,r2,r3]=await Promise.all([
+      sb.from('investments').update({current_value:newVal,profit:newProfit,updated_at:new Date().toISOString()}).eq('id',invId),
+      sb.from('profit_entries').insert({investment_id:invId,user_id:userId,amount,period_label:period,notes,created_by:adminUser.data.user.id}),
+      sb.from('transactions').insert({user_id:userId,investment_id:invId,type:'profit',amount,status:'completed',notes:period})
+    ]);
+    setBtn('profitBtn','profitLabel',false,'Add Profit');
+    if(r1.error){al.textContent='Failed: '+r1.error.message;al.className='fa err';return;}
+    al.textContent=`✅ Profit of ${fv(amount)} added for ${period||'this period'}.`;al.className='fa ok';
+    await loadPortfolios();
+    setTimeout(()=>closeModal('profitMo'),1400);
+  }
+
+  function openEditPort(id,name,currVal,profit,status,lockDate) {
+    document.getElementById('editInvId').value=id;
+    document.getElementById('editInvName').value=name;
+    document.getElementById('editCurrVal').value=currVal;
+    document.getElementById('editProfit').value=profit;
+    document.getElementById('editStatus').value=status;
+    document.getElementById('editLockDate').value=lockDate?lockDate.slice(0,10):'';
+    document.getElementById('editPortAlert').className='fa';
+    openModal('editPortMo');
+  }
+
+  async function updatePortfolio() {
+    const id=document.getElementById('editInvId').value;
+    const val=parseFloat(document.getElementById('editCurrVal').value)||0;
+    const profit=parseFloat(document.getElementById('editProfit').value)||0;
+    const status=document.getElementById('editStatus').value;
+    const lockDate=document.getElementById('editLockDate').value;
+    const al=document.getElementById('editPortAlert');
+    setBtn('editPortBtn',null,true,'');
+    const upd={current_value:val,profit,status,updated_at:new Date().toISOString()};
+    if(lockDate){upd.lock_end_date=new Date(lockDate).toISOString();const wd=new Date(lockDate);wd.setDate(wd.getDate()+7);upd.withdrawal_window_end=wd.toISOString();}
+    const{error}=await sb.from('investments').update(upd).eq('id',id);
+    document.getElementById('editPortBtn').disabled=false;document.getElementById('editPortBtn').innerHTML='Update';
+    if(error){al.textContent='Failed: '+error.message;al.className='fa err';return;}
+    al.textContent='✅ Portfolio updated.';al.className='fa ok';
+    await loadPortfolios();
+    setTimeout(()=>closeModal('editPortMo'),1200);
+  }
+
+  async function createInvestment() {
+    const userId=document.getElementById('newInvUser').value;
+    const tier=document.getElementById('newInvTier').value;
+    const dur=parseInt(document.getElementById('newInvDur').value);
+    const amount=parseFloat(document.getElementById('newInvAmt').value);
+    const al=document.getElementById('newInvAlert');
+    if(!userId||!amount){al.textContent='Fill all fields.';al.className='fa err';return;}
+    setBtn('newInvBtn',null,true,'');
+    const lockEnd=new Date(Date.now()+dur*86400000).toISOString();
+    const wEnd=new Date(Date.now()+(dur+7)*86400000).toISOString();
+    const{error}=await sb.from('investments').insert({
+      user_id:userId,tier,initial_amount:amount,total_deposited:amount,current_value:amount,
+      profit:0,duration_days:dur,lock_end_date:lockEnd,withdrawal_window_end:wEnd,
+      last_deposit_at:new Date().toISOString(),status:'active',started_at:new Date().toISOString()
+    });
+    document.getElementById('newInvBtn').disabled=false;document.getElementById('newInvBtn').innerHTML='Create & Activate';
+    if(error){al.textContent='Failed: '+error.message;al.className='fa err';return;}
+    al.textContent='✅ Investment activated.';al.className='fa ok';
+    await loadPortfolios();
+    setTimeout(()=>closeModal('newInvMo'),1200);
+  }
+
+  async function approveWd(id){await sb.from('withdrawal_requests').update({status:'approved',processed_at:new Date().toISOString()}).eq('id',id);await loadWithdrawals();}
+  async function markPaid(id){await sb.from('withdrawal_requests').update({status:'paid',processed_at:new Date().toISOString()}).eq('id',id);await loadWithdrawals();}
+  async function rejectWd(id){if(!confirm('Reject this withdrawal request?'))return;await sb.from('withdrawal_requests').update({status:'rejected'}).eq('id',id);await loadWithdrawals();}
+
+  async function addPerformance() {
+    const month=parseInt(document.getElementById('perfMonth').value);
+    const year=parseInt(document.getElementById('perfYear').value);
+    const ret=parseFloat(document.getElementById('perfReturn').value);
+    const notes=document.getElementById('perfNotes').value.trim();
+    const al=document.getElementById('perfAlert');
+    if(isNaN(ret)){al.textContent='Enter a valid return %.';al.className='fa err';return;}
+    setBtn('perfBtn','perfLabel',true,'Save Record');
+    const{error}=await sb.from('performance_records').upsert({month,year,return_percentage:ret,notes},{onConflict:'month,year'});
+    setBtn('perfBtn','perfLabel',false,'Save Record');
+    if(error){al.textContent='Failed: '+error.message;al.className='fa err';return;}
+    al.textContent=`✅ ${MONTHS[month-1]} ${year} — ${ret>=0?'+':''}${ret}% saved.`;al.className='fa ok';
+    document.getElementById('perfReturn').value='';document.getElementById('perfNotes').value='';
+    await loadPerformance();
+  }
+
+  async function handleLogout(){clearInterval(msgPolling);await sb.auth.signOut();window.location.href='/auth';}
+
+  document.querySelectorAll('.mo').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
+  loadAdmin();
+</script>
+</body>
+</html>
